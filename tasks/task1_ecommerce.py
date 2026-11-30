@@ -1,6 +1,36 @@
 
 from langchain_core.prompts import PromptTemplate
 from utils.llm import llm
+import re
+
+
+import re
+
+
+def validate_question(question):
+
+    if not question or not question.strip():
+        raise ValueError("Question cannot be empty.")
+
+    words = re.findall(r"[a-zA-Z]+", question)
+
+    if len(words) < 2:
+        raise ValueError("Please enter a meaningful question.")
+
+    placeholders = [
+        "enter your question",
+        "type your question",
+        "your question",
+        "test",
+        "hello"
+    ]
+
+    normalized = question.lower().strip().rstrip("?.!")
+
+    if normalized in placeholders:
+        raise ValueError("Please enter a meaningful question.")
+
+    return True
 
 
 ecommerce_prompt = PromptTemplate(
@@ -47,6 +77,7 @@ and tasks that require human approval.
 
 
 def analyze_ecommerce(question):
+    validate_question(question)
     if not question or not question.strip():
         raise ValueError("Question cannot be empty.")
 
