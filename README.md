@@ -221,7 +221,7 @@ This project provides practical experience in:
 
 ## Author
 
-**V. Lekhyasri**
+**V. Lekhya sri**
 
 GitHub: [@lekhyasriv](https://github.com/lekhyasriv)
 
