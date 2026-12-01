@@ -1,76 +1,23 @@
-
-import unittest
-import json
-from unittest.mock import patch
-from langchain_core.runnables import RunnableLambda
-
-from tasks.task1_ecommerce import analyze_ecommerce
-from schemas import Task1EcommerceOutput
-from utils.exceptions import InvalidQuestionError
+from src.chains.ecommerce import EcommerceChain
+from src.utils.exporter import format_task1_markdown
 
 
-class TestEcommerce(unittest.TestCase):
+def test_task1_functional_and_output_sections(mock_t1_llm) -> None:
+    result = EcommerceChain(llm=mock_t1_llm).run(
+        "Can AI automate e-commerce recommendations?"
+    )
 
-    def test_empty_question(self):
-        with self.assertRaises(InvalidQuestionError):
-            analyze_ecommerce("")
+    assert len(result.examples) == 5
+    assert len(result.risks) == 3
+    assert len(result.mitigations) == 3
 
-    def test_valid_question(self):
+    markdown = format_task1_markdown(result)
 
-        mock_response = Task1EcommerceOutput(
-            feasibility_analysis="AI automation is feasible.",
-            examples=[
-                {
-                    "title": f"Example {i}",
-                    "description": "AI automates this operation.",
-                    "automation_level": "Semi-Automated"
-                }
-                for i in range(1, 6)
-            ],
-            risks=[
-                {
-                    "title": f"Risk {i}",
-                    "description": "Potential operational risk.",
-                    "likelihood": "Medium",
-                    "impact": "Medium",
-                    "affected_operation": "Order processing"
-                }
-                for i in range(1, 4)
-            ],
-            mitigations=[
-                {
-                    "risk_title": f"Risk {i}",
-                    "mitigation": "Apply monitoring.",
-                    "safeguards": "Use validation checks.",
-                    "human_intervention": "Escalate unusual cases."
-                }
-                for i in range(1, 4)
-            ],
-            final_conclusion="AI automation is feasible with safeguards."
-        )
-
-        mock_structured_llm = RunnableLambda(
-            lambda _: mock_response
-        )
-
-        with patch(
-            "tasks.task1_ecommerce.get_structured_llm",
-            return_value=mock_structured_llm
-        ):
-            result = analyze_ecommerce(
-                "Can AI automate product recommendations?"
-            )
-
-        parsed_result = json.loads(result)
-
-        self.assertEqual(
-            parsed_result["feasibility_analysis"],
-            "AI automation is feasible."
-        )
-        self.assertEqual(len(parsed_result["examples"]), 5)
-        self.assertEqual(len(parsed_result["risks"]), 3)
-        self.assertEqual(len(parsed_result["mitigations"]), 3)
-
-
-if __name__ == "__main__":
-    unittest.main()
+    for section in [
+        "### 1. Feasibility of AI Automation",
+        "### 2. Five Practical E-commerce Automation Examples",
+        "### 3. Major Risks and Challenges",
+        "### 4. Risk Mitigation Strategies",
+        "### 5. Final Conclusion",
+    ]:
+        assert section in markdown

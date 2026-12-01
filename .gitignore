@@ -1,19 +1,7 @@
-# Environment variables
-.env
-
-# Virtual environment
-pe/
 venv/
-.venv/
-
-# Python cache
+.env
 __pycache__/
-*.py[cod]
+*.pyc
 .pytest_cache/
-
-# System files
-.DS_Store
-
-# IDE
 .vscode/
-.idea/
+pe/

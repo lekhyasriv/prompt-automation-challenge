@@ -1,82 +1,83 @@
+from src.chains.ecommerce import EcommerceChain
+from src.chains.medical import MedicalChain
+from src.chains.quantum import QuantumChain
+from src.exceptions import PromptAutomationError
+from src.utils.exporter import (
+    format_task1_markdown,
+    format_task2_markdown,
+    format_task3_markdown,
+    save_single_report,
+)
+from src.utils.txt_exporter import save_plain_text_output
 
-from tasks.task1_ecommerce import analyze_ecommerce
-from tasks.task2_medical import analyze_medical
-from tasks.task3_quantum import analyze_quantum
 
-from utils.output_validator import validate_output
-from utils.report_exporter import export_report
-from utils.exceptions import PromptAutomationError, InvalidQuestionError
+DEFAULT_QUESTIONS = {
+    "1": "Can AI safely automate product recommendations, inventory management and order processing in e-commerce?",
+    "2": "Is it possible and safe to automate high criticality tasks like medical domain? Provide 5 bullet points each with Pros and cons. Is there any risk and is it possible to mitigate the risk?",
+    "3": "Is it possible to automate low, medium, high criticality tasks using Quantum computing technology? Provide 5 bullet points each comparing AI technology with Quantum computing.",
+}
 
 
-def main():
-
+def main() -> None:
     print("\n=== PROMPT AUTOMATION CHALLENGE ===")
-    print("1. E-commerce Automation")
-    print("2. Medical Automation")
-    print("3. AI vs Quantum Computing")
+    print("1. E-commerce Automation (Medium Criticality)")
+    print("2. Medical Domain Automation (High Criticality)")
+    print("3. Quantum Computing vs AI (Low / Medium / High Criticality)\n")
 
-    tasks = {
-        "1": (analyze_ecommerce, "ecommerce"),
-        "2": (analyze_medical, "medical"),
-        "3": (analyze_quantum, "quantum")
-    }
+    choice = input("Select a task (1, 2, or 3): ").strip()
 
-    choice = input("\nSelect a task: ").strip()
-
-    if choice not in tasks:
-        print("Invalid task selection.")
+    if choice not in DEFAULT_QUESTIONS:
+        print("Invalid selection. Please choose 1, 2, or 3.")
         return
 
-    question = input("\nEnter your question: ")
+    user_question = input(
+        "\nEnter your question (or press Enter for default): "
+    ).strip()
+
+    if not user_question:
+        user_question = DEFAULT_QUESTIONS[choice]
+
+    print("\nAnalyzing your question...\n")
 
     try:
-        print("\nAnalyzing your question...\n")
+        if choice == "1":
+            result1 = EcommerceChain().run(user_question)
+            markdown_out = format_task1_markdown(result1)
+            save_single_report(
+                "task1_ecommerce.md",
+                markdown_out,
+                result1.model_dump(),
+            )
 
-        task_function, task_name = tasks[choice]
+        elif choice == "2":
+            result2 = MedicalChain().run(user_question)
+            markdown_out = format_task2_markdown(result2)
+            save_single_report(
+                "task2_medical.md",
+                markdown_out,
+                result2.model_dump(),
+            )
 
-        result = task_function(question)
+        else:
+            result3 = QuantumChain().run(user_question)
+            markdown_out = format_task3_markdown(result3)
+            save_single_report(
+                "task3_quantum.md",
+                markdown_out,
+                result3.model_dump(),
+            )
 
-        print("=== OUTPUT VALIDATION ===")
+        txt_file = save_plain_text_output(choice, markdown_out)
+        print(f"Saved plain-text report to: {txt_file}\n")
 
-        is_valid, errors = validate_output(
-            task_name,
-            result
-        )
+        print("=== AI ANALYSIS ===\n")
+        print(markdown_out)
 
-        if not is_valid:
-            print("Output validation failed.")
+    except PromptAutomationError as err:
+        print(f"Pipeline Error: {err}")
 
-            for error in errors:
-                print(f"- {error}")
-
-            return
-
-        print("Output validation successful!")
-
-        json_path, markdown_path = export_report(
-            task_name,
-            question,
-            result
-        )
-
-        print("\n=== AI ANALYSIS ===\n")
-        print(result)
-
-        print("\n=== REPORTS SAVED ===")
-        print(f"JSON: {json_path}")
-        print(f"Markdown: {markdown_path}")
-
-    except InvalidQuestionError as error:
-        print(f"Input Error: {error}")
-
-    except PromptAutomationError as error:
-        print(f"Application Error: {error}")
-
-    except ValueError as error:
-        print(f"Input Error: {error}")
-
-    except Exception as error:
-        print(f"Unexpected error occurred: {error}")
+    except Exception as err:
+        print(f"Unexpected Error: {err}")
 
 
 if __name__ == "__main__":
