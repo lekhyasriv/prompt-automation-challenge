@@ -1,179 +1,174 @@
 # Prompt Automation Challenge
 
-An AI-powered prompt automation system that analyzes domain-specific questions across E-commerce, Healthcare, and Quantum Computing using structured LLM outputs.
+An AI-powered prompt automation system developed using Python, LangChain, Google Gemini, and Pydantic. The application processes domain-specific queries, validates user inputs, generates structured AI-driven analysis, and exports reports in multiple formats.
 
 ## Overview
 
-This project uses LangChain and Google's Gemini API to generate detailed, structured analysis for three different domains. It validates user inputs, enforces structured response formats using Pydantic, validates generated outputs, and exports reports.
+The system consists of three independent automation pipelines designed for different domains and criticality levels.
 
-## Key Features
+1. **E-commerce Automation** – Medium Criticality
+2. **Medical Domain Automation** – High Criticality
+3. **Quantum Computing vs Classical AI** – Low, Medium, and High Criticality
 
-- **Three domain-specific automation tasks**
-  - E-commerce automation analysis
-  - Medical automation analysis
-  - Traditional AI vs Quantum Computing comparison
+## Features
+
+- Modular architecture with reusable base chains.
+- Domain-specific prompt templates.
 - Structured LLM responses using Pydantic schemas.
-- Prompt templates using LangChain.
-- Input validation and basic prompt-injection pattern detection.
-- Structured output validation.
-- Custom exception handling.
-- JSON and Markdown report generation.
-- Unit tests using pytest.
-- Gemini API integration testing.
+- Input sanitization and normalization.
+- Prompt-injection detection.
+- Task-specific question relevance validation.
+- Google Gemini integration through LangChain.
+- Error handling and LLM execution management.
+- Markdown, JSON, and TXT report generation.
+- Automated unit, integration, security, and performance tests.
+- GitHub Actions continuous integration.
 
-## Tech Stack
+## Technology Stack
 
 - Python
 - LangChain
-- Google Gemini API
+- Google Gemini
 - Pydantic
-- Python-dotenv
 - Pytest
+- GitHub Actions
 
 ## Project Structure
 
 ```text
-prompt-automation-challenge/
+promptengineernig/
 │
 ├── main.py
-├── schemas.py
 ├── requirements.txt
 ├── .env.example
+├── .gitignore
 ├── README.md
 │
-├── tasks/
-│   ├── task1_ecommerce.py
-│   ├── task2_medical.py
-│   └── task3_quantum.py
-│
-├── utils/
+├── src/
+│   ├── chains/
+│   │   ├── base.py
+│   │   ├── ecommerce.py
+│   │   ├── medical.py
+│   │   └── quantum.py
+│   │
+│   ├── prompts/
+│   │   ├── task1_prompt.py
+│   │   ├── task2_prompt.py
+│   │   └── task3_prompt.py
+│   │
+│   ├── utils/
+│   │   ├── exporter.py
+│   │   └── txt_exporter.py
+│   │
+│   ├── exceptions.py
 │   ├── llm.py
-│   ├── input_validator.py
-│   ├── output_validator.py
-│   ├── report_exporter.py
-│   └── exceptions.py
+│   ├── schemas.py
+│   ├── security.py
+│   └── validators.py
 │
 ├── tests/
+│   ├── conftest.py
+│   ├── test_integration.py
+│   ├── test_performance.py
+│   ├── test_schemas.py
+│   ├── test_security.py
 │   ├── test_task1.py
 │   ├── test_task2.py
 │   ├── test_task3.py
-│   ├── test_input_validator.py
-│   ├── test_output_validator.py
-│   ├── test_report_exporter.py
-│   ├── test_main.py
-│   └── run_integration.py
+│   ├── test_validators.py
+│   └── test_chain_validation.py
 │
+├── reports/
 └── outputs/
 ```
 
 ## Installation and Setup
 
-### 1. Clone the repository
+### Prerequisites
 
-```bash
-git clone <YOUR_GITHUB_REPOSITORY_URL>
-cd prompt-automation-challenge
-```
+- Python 3
+- pip
+- Google Gemini API key
 
-### 2. Create a virtual environment
+### 1. Create a Virtual Environment
 
 ```bash
 python -m venv pe
 ```
 
-Activate it:
+Activate the environment.
 
-**macOS / Linux**
+macOS/Linux:
+
 ```bash
 source pe/bin/activate
 ```
 
-**Windows**
+Windows:
+
 ```bash
 pe\Scripts\activate
 ```
 
-### 3. Install dependencies
+### 2. Install Dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 4. Configure the API key
+### 3. Configure Environment Variables
 
-Create a `.env` file in the project root:
+Create a `.env` file in the project root and add your Gemini API key:
 
 ```env
-GOOGLE_API_KEY=your_google_gemini_api_key
+GOOGLE_API_KEY=your_api_key_here
 ```
-
-Get an API key from [Google AI Studio](https://aistudio.google.com/apikey).
-
-Never commit your actual `.env` file or expose your API key.
 
 ## Running the Application
 
-Start the application:
+Start the application using:
 
 ```bash
 python main.py
 ```
 
-Choose one of the three available tasks and enter your question.
+Select one of the three available tasks and enter a question relevant to the selected domain.
 
-The application generates a structured AI response, validates the output, and exports reports.
+The application processes the query through the corresponding automation pipeline and generates structured reports.
 
-## Testing
+## Running Tests
 
-### Run all unit tests
-
-```bash
-python -m pytest -v
-```
-
-### Run individual task tests
+Execute the complete test suite:
 
 ```bash
-python -m pytest tests/test_task1.py -v
-python -m pytest tests/test_task2.py -v
-python -m pytest tests/test_task3.py -v
+python -m pytest -q
 ```
 
-### Run Gemini integration tests
+To run the live Gemini integration test:
 
 ```bash
-python tests/run_integration.py
+RUN_LIVE_GEMINI_TESTS=1 python -m pytest tests/test_integration.py -v
 ```
 
-Integration tests make actual API requests and require a valid Google Gemini API key.
+The live integration test requires a valid Gemini API key.
 
-## Output
+## Generated Reports
 
-Generated reports are saved in the `outputs/` directory.
+The application generates reports in the following directories:
 
-The application supports:
-- JSON reports
-- Markdown reports
+- `reports/` – Markdown and JSON reports.
+- `outputs/` – Plain-text reports.
 
-The integration test script also saves task responses as text files.
+Each task generates its own reports containing the corresponding AI analysis.
 
-## Validation and Error Handling
+## Continuous Integration
 
-The project includes:
+GitHub Actions automatically runs the test suite on pushes and pull requests targeting the `main` branch.
 
-- Input length and content validation.
-- Basic detection of common prompt-injection phrases.
-- Pydantic-based structured response validation.
-- Custom application exceptions.
-- Model/API error handling.
-- Validation before report export.
+## Future Enhancements
 
-The prompt-injection checks are basic defensive measures and are not a complete security solution.
-
-## Important Note
-
-This project demonstrates AI-assisted analysis and automation. AI-generated recommendations should be reviewed by qualified professionals, especially in high-impact domains such as healthcare.
-
----
-
-**Developed as part of the Prompt Automation Challenge.**
+- Semantic question relevance classification.
+- Additional domain-specific automation pipelines.
+- Advanced response quality evaluation.
+- Improved LLM performance monitoring.
+- Extended testing and validation capabilities.
