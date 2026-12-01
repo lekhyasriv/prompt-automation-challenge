@@ -1,43 +1,36 @@
 
+from tasks.task3_quantum import analyze_quantum
+from tasks.task2_medical import analyze_medical
+from tasks.task1_ecommerce import analyze_ecommerce
+from utils.report_exporter import export_report
+from utils.output_validator import validate_output
 import sys
 from pathlib import Path
 
 # Get the project root directory
 ROOT = Path(__file__).resolve().parents[1]
 
-# Add project root before importing any project modules
+# Add project root before importing project modules
 sys.path.insert(0, str(ROOT))
 
-from utils.output_validator import validate_output
-from tasks.task3_quantum import analyze_quantum
-from tasks.task2_medical import analyze_medical
-from tasks.task1_ecommerce import analyze_ecommerce
-
-
-OUTPUT_DIR = ROOT / "outputs"
 
 TASKS = {
     "ecommerce": {
         "function": analyze_ecommerce,
-        "question": "Can AI safely automate product recommendations, inventory management and order processing in e-commerce?",
-        "file": "task1_ecommerce.txt"
+        "question": "Can AI safely automate product recommendations, inventory management and order processing in e-commerce?"
     },
     "medical": {
         "function": analyze_medical,
-        "question": "Can AI safely automate medical diagnosis and treatment decisions in hospitals?",
-        "file": "task2_medical.txt"
+        "question": "Can AI safely automate medical diagnosis and treatment decisions in hospitals?"
     },
     "quantum": {
         "function": analyze_quantum,
-        "question": "Compare traditional AI and Quantum Computing for automation across different criticality levels.",
-        "file": "task3_quantum.txt"
+        "question": "Compare traditional AI and Quantum Computing for automation across different criticality levels."
     }
 }
 
 
 def run_integration_tests():
-
-    OUTPUT_DIR.mkdir(exist_ok=True)
 
     passed = 0
     failed = 0
@@ -54,27 +47,28 @@ def run_integration_tests():
             if not isinstance(result, str) or not result.strip():
                 raise ValueError("Empty or invalid AI response")
 
-            output_file = OUTPUT_DIR / details["file"]
+            valid, errors = validate_output(task_name, result)
 
-            with open(output_file, "w", encoding="utf-8") as file:
-                file.write("TASK: " + task_name.upper() + "\n")
-                file.write("QUESTION: " + details["question"] + "\n\n")
-                file.write(result)
+            if not valid:
+                print("Output validation: FAILED")
+                print("Errors:", errors)
+                failed += 1
+                continue
+
+            json_path, markdown_path = export_report(
+                task_name,
+                details["question"],
+                result
+            )
 
             print("API connection: SUCCESS")
             print("Response received: SUCCESS")
-            print(f"Output saved: {output_file.name}")
+            print("Output validation: PASSED")
+            print(f"JSON report saved: {json_path.name}")
+            print(f"Markdown report saved: {markdown_path.name}")
+            print("INTEGRATION TEST: PASSED")
 
-            valid, missing = validate_output(task_name, result)
-
-            if valid:
-                print("Output validation: PASSED")
-                print("INTEGRATION TEST: PASSED")
-                passed += 1
-            else:
-                print("Output validation: FAILED")
-                print("Missing sections:", missing)
-                failed += 1
+            passed += 1
 
         except Exception as error:
             print("INTEGRATION TEST: FAILED")

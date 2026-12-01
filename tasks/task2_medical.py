@@ -1,105 +1,102 @@
 
-from langchain_core.prompts import PromptTemplate
-from utils.llm import llm
+from langchain_core.prompts import ChatPromptTemplate
 
-import re
-
-
-import re
-
-
-def validate_question(question):
-
-    if not question or not question.strip():
-        raise ValueError("Question cannot be empty.")
-
-    words = re.findall(r"[a-zA-Z]+", question)
-
-    if len(words) < 2:
-        raise ValueError("Please enter a meaningful question.")
-
-    placeholders = [
-        "enter your question",
-        "type your question",
-        "your question",
-        "test",
-        "hello"
-    ]
-
-    normalized = question.lower().strip().rstrip("?.!")
-
-    if normalized in placeholders:
-        raise ValueError("Please enter a meaningful question.")
-
-    return True
+from schemas import Task2MedicalOutput
+from utils.llm import get_structured_llm
+from utils.input_validator import validate_question
+from utils.exceptions import APIConfigurationError, ModelResponseError
 
 
-medical_prompt = PromptTemplate(
-    input_variables=["question"],
-    template="""
+medical_prompt = ChatPromptTemplate.from_messages([
+    (
+        "system",
+        """
 You are an AI automation and healthcare technology analyst.
 
-Analyze the following question about automating
-high-criticality tasks in the medical domain.
+Analyze high-criticality tasks in the medical domain.
 
-Question: {question}
+Your analysis must be detailed, practical, accurate and
+safety-focused.
 
-Provide your response using these sections:
+Follow these requirements:
 
-1. Feasibility of AI Automation
+1. FEASIBILITY ANALYSIS
 Explain whether high-criticality medical tasks can be
-automated safely. Distinguish between decision support
+automated safely. Distinguish between AI decision support
 and fully autonomous medical decisions.
 
-2. Five Advantages
+2. FIVE ADVANTAGES
 Provide exactly five advantages of using AI in healthcare.
-Include practical examples.
+Each advantage must include a heading and practical explanation.
 
-3. Five Disadvantages
+3. FIVE DISADVANTAGES
 Provide exactly five disadvantages of using AI in healthcare.
-Include practical examples.
+Each disadvantage must include a heading and practical explanation.
 
-4. Risks and Mitigation Strategies
-Identify major risks such as incorrect diagnosis,
-data privacy breaches, biased predictions and system failures.
-For each risk, explain:
-- Risk description
-- Likelihood: Low, Medium, or High
-- Impact: Low, Medium, or High
-- Mitigation strategy
-- When human medical intervention is necessary
+4. RISKS
+Identify exactly three major risks, such as:
+- Incorrect diagnosis.
+- Patient data privacy breaches.
+- Biased predictions or system failures.
 
-5. Final Conclusion
-Explain which medical tasks can be assisted or automated
-and why qualified medical professionals must remain involved
-in critical decisions.
+For each risk include:
+- Risk description.
+- Likelihood: Low, Medium, or High.
+- Impact: Low, Medium, or High.
+- Affected operation.
 
-Use clear, practical examples.
+5. MITIGATION STRATEGIES
+Provide exactly three mitigation strategies corresponding
+to the identified risks.
+
+For each strategy explain:
+- Risk being addressed.
+- How the risk can be reduced.
+- Technical or operational safeguards.
+- When human medical intervention is necessary.
+
+6. FINAL CONCLUSION
+Explain which medical tasks can be assisted or automated.
+Qualified medical professionals must remain responsible
+for critical medical decisions.
+
+Use clear practical examples.
 Never present AI as a replacement for qualified medical
-professionals in critical medical decisions.
+professionals in critical decisions.
 Avoid unsupported statistics.
+
+Return information matching the supplied structured schema.
+Do not omit any required field.
 """
-)
+    ),
+    (
+        "human",
+        "Analyze the following question:\n{question}"
+    )
+])
 
 
 def analyze_medical(question):
-    validate_question(question)
-    if not question or not question.strip():
-        raise ValueError("Question cannot be empty.")
 
-    chain = medical_prompt | llm
+    validated_question = validate_question(question)
 
-    response = chain.invoke({
-        "question": question.strip()
-    })
-
-    content = response.content
-
-    if isinstance(content, list):
-        return "\n".join(
-            block.get("text", "")
-            for block in content
-            if isinstance(block, dict) and block.get("type") == "text"
+    try:
+        structured_llm = get_structured_llm(
+            Task2MedicalOutput
         )
 
-    return content
+        chain = medical_prompt | structured_llm
+
+        response = chain.invoke({
+            "question": validated_question
+        })
+
+        return response.model_dump_json(indent=2)
+
+    except (APIConfigurationError, ModelResponseError):
+        raise
+
+    except Exception as error:
+        raise ModelResponseError(
+            f"Medical analysis failed: {error}"
+        ) from error

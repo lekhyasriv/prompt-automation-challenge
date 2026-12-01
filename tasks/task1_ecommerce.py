@@ -1,90 +1,88 @@
 
-from langchain_core.prompts import PromptTemplate
-from utils.llm import llm
-import re
+from langchain_core.prompts import ChatPromptTemplate
+
+from schemas import Task1EcommerceOutput
+from utils.llm import get_structured_llm
+from utils.input_validator import validate_question
+from utils.exceptions import APIConfigurationError, ModelResponseError
 
 
-import re
+ecommerce_prompt = ChatPromptTemplate.from_messages([
+    (
+        "system",
+        """
+You are an expert AI automation analyst specializing in e-commerce.
 
+Analyze medium-criticality automation tasks in the e-commerce domain.
 
-def validate_question(question):
+Your analysis must be detailed, practical, accurate and well-structured.
 
-    if not question or not question.strip():
-        raise ValueError("Question cannot be empty.")
+Follow these requirements:
 
-    words = re.findall(r"[a-zA-Z]+", question)
+1. FEASIBILITY ANALYSIS
+Explain whether AI automation is feasible for medium-criticality
+e-commerce operations. Distinguish full automation from
+semi-automated tasks requiring human approval.
 
-    if len(words) < 2:
-        raise ValueError("Please enter a meaningful question.")
+2. FIVE PRACTICAL EXAMPLES
+Provide exactly five practical e-commerce automation examples.
+For each example, explain:
+- What the task involves.
+- How AI automates it.
+- Whether it is fully automated or semi-automated.
 
-    placeholders = [
-        "enter your question",
-        "type your question",
-        "your question",
-        "test",
-        "hello"
-    ]
+3. MAJOR RISKS
+Identify exactly three important risks.
+For each risk, include:
+- Risk description.
+- Likelihood: Low, Medium, or High.
+- Impact: Low, Medium, or High.
+- Affected business operation.
 
-    normalized = question.lower().strip().rstrip("?.!")
+4. RISK MITIGATION
+Provide exactly three mitigation strategies corresponding
+to the identified risks.
+For each, explain:
+- How the risk can be reduced or prevented.
+- Technical safeguards.
+- When human intervention is necessary.
 
-    if normalized in placeholders:
-        raise ValueError("Please enter a meaningful question.")
-
-    return True
-
-
-ecommerce_prompt = PromptTemplate(
-    input_variables=["question"],
-    template="""
-You are an AI automation analyst.
-
-Analyze the following question about medium-criticality
-tasks in the e-commerce domain.
-
-Question: {question}
-
-Provide your response using these sections:
-
-1. Feasibility of AI Automation
-2. Five Practical E-commerce Automation Examples
-3. Major Risks and Challenges
-
-Identify the major risks associated with AI automation.
-
-For each risk, provide:
-- Risk description
-- Likelihood: Low, Medium, or High
-- Impact: Low, Medium, or High
-- Affected business operation
-
-4. Risk Mitigation Strategies
-
-For each identified risk, explain:
-- How the risk can be reduced or prevented
-- What technical safeguards should be implemented
-- When human intervention is necessary
-
-5. Final Conclusion
-
+5. FINAL CONCLUSION
 Summarize whether AI automation is safe and feasible
 for medium-criticality e-commerce tasks.
 
-Use clear, practical examples.
-Distinguish between tasks suitable for full automation
-and tasks that require human approval.
+Return information matching the supplied structured schema.
+Do not omit any required field.
 """
-)
+    ),
+    (
+        "human",
+        "Analyze the following question:\n{question}"
+    )
+])
 
 
 def analyze_ecommerce(question):
-    validate_question(question)
-    if not question or not question.strip():
-        raise ValueError("Question cannot be empty.")
 
-    chain = ecommerce_prompt | llm
+    validated_question = validate_question(question)
 
-    response = chain.invoke({
-        "question": question.strip()
-    })
+    try:
+        structured_llm = get_structured_llm(
+            Task1EcommerceOutput
+        )
 
-    return response.text
+        chain = ecommerce_prompt | structured_llm
+
+        response = chain.invoke({
+            "question": validated_question
+        })
+
+        return response.model_dump_json(indent=2)
+
+    except (APIConfigurationError, ModelResponseError):
+        raise
+
+    except Exception as error:
+        raise ModelResponseError(
+            f"E-commerce analysis failed: {error}"
+        ) from error

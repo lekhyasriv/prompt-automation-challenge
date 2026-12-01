@@ -1,115 +1,98 @@
 
-from langchain_core.prompts import PromptTemplate
-from utils.llm import llm
+from langchain_core.prompts import ChatPromptTemplate
 
-import re
-
-
-import re
-
-
-def validate_question(question):
-
-    if not question or not question.strip():
-        raise ValueError("Question cannot be empty.")
-
-    words = re.findall(r"[a-zA-Z]+", question)
-
-    if len(words) < 2:
-        raise ValueError("Please enter a meaningful question.")
-
-    placeholders = [
-        "enter your question",
-        "type your question",
-        "your question",
-        "test",
-        "hello"
-    ]
-
-    normalized = question.lower().strip().rstrip("?.!")
-
-    if normalized in placeholders:
-        raise ValueError("Please enter a meaningful question.")
-
-    return True
+from schemas import Task3QuantumOutput
+from utils.llm import get_structured_llm
+from utils.input_validator import validate_question
+from utils.exceptions import APIConfigurationError, ModelResponseError
 
 
-quantum_prompt = PromptTemplate(
-    input_variables=["question"],
-    template="""
-You are a technology analyst specializing in Artificial
-Intelligence and Quantum Computing.
+quantum_prompt = ChatPromptTemplate.from_messages([
+    (
+        "system",
+        """
+You are an expert AI and Quantum Computing analyst.
 
-Analyze the following question:
+Compare traditional AI and Quantum Computing for automation
+across different criticality levels.
 
-Question: {question}
+Provide a detailed, technically accurate and practical analysis.
 
-Compare traditional AI technologies with Quantum Computing
-for automating tasks across three criticality levels.
+1. INTRODUCTION
+Explain traditional AI and Quantum Computing.
+Describe their fundamental differences and automation potential.
 
-Provide your response using these sections:
+2. LOW-CRITICALITY TASKS
+Provide exactly five comparison points.
+Discuss:
+- Traditional AI applications.
+- Potential Quantum Computing applications.
+- Practical examples.
+- Suitability of each approach.
 
-1. Introduction
-Explain Artificial Intelligence and Quantum Computing
-and their fundamental differences in automation.
+3. MEDIUM-CRITICALITY TASKS
+Provide exactly five comparison points.
+Discuss:
+- Traditional AI capabilities.
+- Quantum Computing possibilities.
+- Practical applications.
+- Reliability and limitations.
 
-2. Low-Criticality Tasks
-Provide exactly five comparison points between AI and
-Quantum Computing.
-Include practical examples and explain which technology
-is more suitable.
+4. HIGH-CRITICALITY TASKS
+Provide exactly five comparison points.
+Discuss:
+- Traditional AI capabilities.
+- Quantum Computing possibilities.
+- Safety and reliability requirements.
+- Human oversight and operational limitations.
 
-3. Medium-Criticality Tasks
-Provide exactly five comparison points between AI and
-Quantum Computing.
-Include practical examples and explain which technology
-is more suitable.
+5. RISKS AND CHALLENGES
+Provide exactly three important risks or challenges.
+Cover technical limitations, reliability, security,
+computational requirements or accessibility.
 
-4. High-Criticality Tasks
-Provide exactly five comparison points between AI and
-Quantum Computing.
-Include practical examples and explain the limitations
-and safety concerns of both technologies.
+Each point must have a heading and a detailed explanation.
 
-5. Risks and Challenges
-Discuss technical limitations, reliability, security,
-computational requirements and practical accessibility.
+6. FINAL CONCLUSION
+Explain whether Quantum Computing can replace traditional AI
+or whether both technologies are more likely to complement
+each other in future automation systems.
 
-6. Final Conclusion
-Explain whether Quantum Computing can replace AI,
-complement AI, or serve different purposes in automation.
+Avoid unsupported claims.
+Clearly distinguish current capabilities from future possibilities.
 
-Important Instructions:
-- Do not claim that Quantum Computing is automatically
-  better or faster than AI.
-- Distinguish existing capabilities from theoretical
-  future possibilities.
-- Explain that quantum computers are not general-purpose
-  replacements for classical computers.
-- Use clear and practical examples.
+Return information matching the supplied structured schema.
+Do not omit any required field.
 """
-)
+    ),
+    (
+        "human",
+        "Analyze the following question:\n{question}"
+    )
+])
 
 
 def analyze_quantum(question):
-    validate_question(question)
 
-    if not question or not question.strip():
-        raise ValueError("Question cannot be empty.")
+    validated_question = validate_question(question)
 
-    chain = quantum_prompt | llm
-
-    response = chain.invoke({
-        "question": question.strip()
-    })
-
-    content = response.content
-
-    if isinstance(content, list):
-        return "\n".join(
-            block.get("text", "")
-            for block in content
-            if isinstance(block, dict) and block.get("type") == "text"
+    try:
+        structured_llm = get_structured_llm(
+            Task3QuantumOutput
         )
 
-    return content
+        chain = quantum_prompt | structured_llm
+
+        response = chain.invoke({
+            "question": validated_question
+        })
+
+        return response.model_dump_json(indent=2)
+
+    except (APIConfigurationError, ModelResponseError):
+        raise
+
+    except Exception as error:
+        raise ModelResponseError(
+            f"Quantum analysis failed: {error}"
+        ) from error

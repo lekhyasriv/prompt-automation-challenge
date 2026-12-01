@@ -47,7 +47,7 @@ class TestMain(unittest.TestCase):
         with redirect_stdout(output):
             main.main()
 
-        self.assertIn("An error occurred", output.getvalue())
+        self.assertIn("Unexpected error occurred", output.getvalue())
 
 
 if __name__ == "__main__":
