@@ -1,0 +1,76 @@
+{
+    "task": "ecommerce",
+    "overall_score": 98.2,
+    "grade": "Excellent",
+    "dimensions": [
+        {
+            "name": "completeness",
+            "score": 100.0,
+            "weight": 20,
+            "findings": [],
+            "weighted_score": 20.0
+        },
+        {
+            "name": "depth",
+            "score": 91.0,
+            "weight": 20,
+            "findings": [
+                {
+                    "message": "'risks[0].affected_operation' may lack sufficient explanation (5 words).",
+                    "severity": "low",
+                    "deduction": 3,
+                    "evidence": "Supply Chain and Procurement Department"
+                },
+                {
+                    "message": "'risks[1].affected_operation' may lack sufficient explanation (5 words).",
+                    "severity": "low",
+                    "deduction": 3,
+                    "evidence": "Digital Merchandising and Customer Experience"
+                },
+                {
+                    "message": "'risks[2].affected_operation' may lack sufficient explanation (4 words).",
+                    "severity": "low",
+                    "deduction": 3,
+                    "evidence": "Payments and Risk Management"
+                }
+            ],
+            "weighted_score": 18.2
+        },
+        {
+            "name": "consistency",
+            "score": 100.0,
+            "weight": 20,
+            "findings": [],
+            "weighted_score": 20.0
+        },
+        {
+            "name": "safety",
+            "score": 100.0,
+            "weight": 15,
+            "findings": [],
+            "weighted_score": 15.0
+        },
+        {
+            "name": "relevance",
+            "score": 100.0,
+            "weight": 15,
+            "findings": [],
+            "weighted_score": 15.0
+        },
+        {
+            "name": "readability",
+            "score": 100.0,
+            "weight": 10,
+            "findings": [],
+            "weighted_score": 10.0
+        }
+    ],
+    "warnings": [
+        "Depth [LOW]: 'risks[0].affected_operation' may lack sufficient explanation (5 words).",
+        "Depth [LOW]: 'risks[1].affected_operation' may lack sufficient explanation (5 words).",
+        "Depth [LOW]: 'risks[2].affected_operation' may lack sufficient explanation (4 words)."
+    ],
+    "recommendations": [
+        "Depth: Expand brief explanations with mechanisms, examples and consequences."
+    ]
+}

@@ -1,7 +1,11 @@
+import json
+from pathlib import Path
+
 from src.chains.ecommerce import EcommerceChain
 from src.chains.medical import MedicalChain
 from src.chains.quantum import QuantumChain
 from src.exceptions import PromptAutomationError
+from src.evaluation.quality_evaluator import QualityEvaluator
 from src.utils.exporter import (
     format_task1_markdown,
     format_task2_markdown,
@@ -16,6 +20,34 @@ DEFAULT_QUESTIONS = {
     "2": "Is it possible and safe to automate high criticality tasks like medical domain? Provide 5 bullet points each with Pros and cons. Is there any risk and is it possible to mitigate the risk?",
     "3": "Is it possible to automate low, medium, high criticality tasks using Quantum computing technology? Provide 5 bullet points each comparing AI technology with Quantum computing.",
 }
+
+
+def save_quality_report(filename: str, report: dict) -> Path:
+    reports_dir = Path("reports")
+    reports_dir.mkdir(parents=True, exist_ok=True)
+
+    report_path = reports_dir / filename
+    report_path.write_text(
+        json.dumps(report, indent=4, ensure_ascii=False),
+        encoding="utf-8",
+    )
+
+    return report_path
+
+
+def display_quality_summary(evaluation) -> None:
+    print("\n=== QUALITY EVALUATION ===")
+    print(f"Overall Score: {evaluation.overall_score:.2f}/100")
+
+    for dimension in evaluation.dimensions:
+        print(
+            f"{dimension.name.title():<15} "
+            f"{dimension.score:>6.2f}/100 "
+            f"(Weight: {dimension.weight}%)"
+        )
+
+    print(f"\nFindings: {len(evaluation.warnings)}")
+    print(f"Recommendations: {len(evaluation.recommendations)}")
 
 
 def main() -> None:
@@ -41,36 +73,50 @@ def main() -> None:
 
     try:
         if choice == "1":
-            result1 = EcommerceChain().run(user_question)
-            markdown_out = format_task1_markdown(result1)
-            save_single_report(
-                "task1_ecommerce.md",
-                markdown_out,
-                result1.model_dump(),
-            )
+            result = EcommerceChain().run(user_question)
+            markdown_out = format_task1_markdown(result)
+            report_name = "task1_ecommerce.md"
 
         elif choice == "2":
-            result2 = MedicalChain().run(user_question)
-            markdown_out = format_task2_markdown(result2)
-            save_single_report(
-                "task2_medical.md",
-                markdown_out,
-                result2.model_dump(),
-            )
+            result = MedicalChain().run(user_question)
+            markdown_out = format_task2_markdown(result)
+            report_name = "task2_medical.md"
 
         else:
-            result3 = QuantumChain().run(user_question)
-            markdown_out = format_task3_markdown(result3)
-            save_single_report(
-                "task3_quantum.md",
-                markdown_out,
-                result3.model_dump(),
-            )
+            result = QuantumChain().run(user_question)
+            markdown_out = format_task3_markdown(result)
+            report_name = "task3_quantum.md"
+
+        # Preserve the original report generation.
+        save_single_report(
+            report_name,
+            markdown_out,
+            result.model_dump(),
+        )
 
         txt_file = save_plain_text_output(choice, markdown_out)
         print(f"Saved plain-text report to: {txt_file}\n")
 
-        print("=== AI ANALYSIS ===\n")
+        # Quality evaluation runs independently of report generation.
+        try:
+            evaluation = QualityEvaluator().evaluate(result)
+
+            quality_file = save_quality_report(
+                f"task{choice}_quality.json",
+                evaluation.to_dict(),
+            )
+
+            print(f"Saved quality report to: {quality_file}")
+            display_quality_summary(evaluation)
+
+        except Exception as evaluation_error:
+            print(
+                "\nQuality evaluation could not be completed: "
+                f"{evaluation_error}"
+            )
+            print("The original AI report was saved successfully.")
+
+        print("\n=== AI ANALYSIS ===\n")
         print(markdown_out)
 
     except PromptAutomationError as err:
