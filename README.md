@@ -231,6 +231,5 @@ The implementation focuses on:
 - Extend automated testing with more edge cases.
 
 
-GitHub: [@lekhyasriv](https://github.com/lekhyasriv)
 
-LinkedIn: [V. Lekhyasri](https://www.linkedin.com/in/lekhya-sri-vishwanatha-05bba8403/)
+
