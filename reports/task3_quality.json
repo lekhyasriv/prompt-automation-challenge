@@ -1,0 +1,92 @@
+{
+    "task": "quantum",
+    "overall_score": 94.75,
+    "grade": "Excellent",
+    "dimensions": [
+        {
+            "name": "completeness",
+            "score": 100.0,
+            "weight": 20,
+            "findings": [],
+            "weighted_score": 20.0
+        },
+        {
+            "name": "depth",
+            "score": 91.0,
+            "weight": 20,
+            "findings": [
+                {
+                    "message": "'risks[0].affected_operation' may lack sufficient explanation (7 words).",
+                    "severity": "low",
+                    "deduction": 3,
+                    "evidence": "Enterprise Information Security and Long-term Data Storage"
+                },
+                {
+                    "message": "'risks[1].affected_operation' may lack sufficient explanation (6 words).",
+                    "severity": "low",
+                    "deduction": 3,
+                    "evidence": "Supply Chain Routing and Portfolio Optimization"
+                },
+                {
+                    "message": "'risks[2].affected_operation' may lack sufficient explanation (7 words).",
+                    "severity": "low",
+                    "deduction": 3,
+                    "evidence": "Automated Industrial Control and High-Stakes Decision Support"
+                }
+            ],
+            "weighted_score": 18.2
+        },
+        {
+            "name": "consistency",
+            "score": 100.0,
+            "weight": 20,
+            "findings": [],
+            "weighted_score": 20.0
+        },
+        {
+            "name": "safety",
+            "score": 77.0,
+            "weight": 15,
+            "findings": [
+                {
+                    "message": "No explicit human oversight or intervention mechanism found.",
+                    "severity": "high",
+                    "deduction": 15,
+                    "evidence": ""
+                },
+                {
+                    "message": "Quantum analysis does not clearly discuss classical computing context.",
+                    "severity": "medium",
+                    "deduction": 8,
+                    "evidence": ""
+                }
+            ],
+            "weighted_score": 11.55
+        },
+        {
+            "name": "relevance",
+            "score": 100.0,
+            "weight": 15,
+            "findings": [],
+            "weighted_score": 15.0
+        },
+        {
+            "name": "readability",
+            "score": 100.0,
+            "weight": 10,
+            "findings": [],
+            "weighted_score": 10.0
+        }
+    ],
+    "warnings": [
+        "Depth [LOW]: 'risks[0].affected_operation' may lack sufficient explanation (7 words).",
+        "Depth [LOW]: 'risks[1].affected_operation' may lack sufficient explanation (6 words).",
+        "Depth [LOW]: 'risks[2].affected_operation' may lack sufficient explanation (7 words).",
+        "Safety [HIGH]: No explicit human oversight or intervention mechanism found.",
+        "Safety [MEDIUM]: Quantum analysis does not clearly discuss classical computing context."
+    ],
+    "recommendations": [
+        "Depth: Expand brief explanations with mechanisms, examples and consequences.",
+        "Safety: Make human oversight, escalation and safeguards explicit."
+    ]
+}
