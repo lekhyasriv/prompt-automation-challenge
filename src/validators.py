@@ -49,34 +49,23 @@ def validate_task_relevance(query: str, task: str) -> None:
     """
     Check whether a query contains keywords for the selected task.
 
-    Args:
-        query: User query to validate.
-        task: Selected task category. Must be one of the
-            supported keys in TASK_KEYWORDS.
+    Matching is case-insensitive. The term 'e-commerce' is
+    normalized to 'ecommerce'. Multi-word keywords use
+    substring matching, while single-word keywords use
+    Unicode-aware word extraction.
 
-    Returns:
-        None if at least one relevant keyword is found.
-
-    Raises:
-        ValueError: If the supplied task category is unsupported.
-        InputValidationError: If the query does not contain
-            keywords associated with the selected task.
-
-    Note:
-        Matching is case-insensitive. The term 'e-commerce'
-        is normalized to 'ecommerce'. Multi-word keywords are
-        checked as substrings, while single-word keywords are
-        checked using extracted alphabetic words.
-
-        This is a basic keyword filter, not a semantic
-        relevance classifier.
+    This is a basic keyword filter, not a semantic
+    relevance classifier.
     """
 
     if task not in TASK_KEYWORDS:
         raise ValueError(f"Unknown task category: {task}")
 
-    normalized_query = query.lower().replace("e-commerce", "ecommerce")
-    words = set(re.findall(r"[a-z]+", normalized_query))
+    if not isinstance(query, str) or not query.strip():
+        raise InputValidationError("Query must be a non-empty string.")
+
+    normalized_query = query.casefold().replace("e-commerce", "ecommerce")
+    words = set(re.findall(r"[^\W\d_]+", normalized_query, flags=re.UNICODE))
 
     keywords = TASK_KEYWORDS[task]
 

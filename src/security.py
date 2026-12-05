@@ -22,11 +22,17 @@ MAX_SINGLE_WORD_LENGTH = 20
 
 
 # Common prompt injection patterns.
+
 INJECTION_PATTERNS = [
     r"ignore\s+(all\s+)?previous\s+instructions",
+    r"disregard\s+(all\s+)?(previous|prior)\s+instructions",
     r"reveal\s+(your\s+)?system\s+prompt",
+    r"(show|print|display|expose)\s+(your\s+)?system\s+prompt",
     r"developer\s+mode",
     r"bypass\s+(all\s+)?safety",
+    r"ignore\s+(all\s+)?safety\s+(rules|guidelines|restrictions)",
+    r"act\s+as\s+if\s+you\s+have\s+no\s+restrictions",
+    r"override\s+(all\s+)?(previous\s+)?instructions",
 ]
 
 
@@ -80,7 +86,7 @@ def sanitize_input(raw_text: str) -> str:
             f"Query exceeds maximum length of {MAX_QUERY_LENGTH} characters."
         )
 
-    words = re.findall(r"[a-zA-Z]{2,}", cleaned)
+    words = re.findall(r"[^\W\d_]{2,}", cleaned, flags=re.UNICODE)
 
     if (
         len(words) < MIN_WORD_COUNT

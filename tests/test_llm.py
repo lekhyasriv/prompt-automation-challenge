@@ -8,6 +8,7 @@ from langchain_core.runnables import RunnableLambda
 
 from src.exceptions import MissingAPIKeyError
 from src.llm import (
+    _get_positive_float_env,
     _invoke_with_retries,
     _is_retryable_error,
     get_api_key,
@@ -269,7 +270,7 @@ def test_fallback_activates_after_primary_retries(
     result = runnable.invoke("test")
 
     assert result == "fallback-success"
-    assert models["primary-model"].calls == 3
+    assert models["primary-model"].calls == 2
     assert models["fallback-model"].calls == 1
 
 
@@ -401,3 +402,40 @@ def test_fallback_failure_preserves_primary_error_context(
     assert "Primary model 'primary-model' also failed" in str(
         exc_info.value.__notes__
     )
+
+
+def test_positive_float_env_uses_default_when_unset(monkeypatch):
+    monkeypatch.delenv("TEST_TIMEOUT", raising=False)
+
+    assert _get_positive_float_env("TEST_TIMEOUT", 15.0) == 15.0
+
+
+def test_positive_float_env_reads_valid_value(monkeypatch):
+    monkeypatch.setenv("TEST_TIMEOUT", "2.5")
+
+    assert _get_positive_float_env("TEST_TIMEOUT", 15.0) == 2.5
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["abc", "0", "-1", "nan", "inf", "-inf"],
+)
+def test_positive_float_env_rejects_invalid_values(monkeypatch, value):
+    monkeypatch.setenv("TEST_TIMEOUT", value)
+
+    with pytest.raises(ValueError):
+        _get_positive_float_env("TEST_TIMEOUT", 15.0)
+
+
+def test_expired_deadline_prevents_runnable_invocation():
+    calls = []
+    runnable = RunnableLambda(lambda value: calls.append(value))
+
+    with pytest.raises(TimeoutError):
+        _invoke_with_retries(
+            runnable,
+            "test input",
+            deadline=0,
+        )
+
+    assert calls == []

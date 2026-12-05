@@ -1,4 +1,3 @@
-
 import pytest
 
 from src.exceptions import InputValidationError
@@ -89,9 +88,21 @@ def test_ecommerce_hyphenated_keyword_is_accepted():
 def test_unknown_task_category_is_rejected():
     with pytest.raises(ValueError, match="Unknown task category"):
         validate_task_relevance(
-            "This is a meaningful test question", "unknown")
+            "This is a meaningful test question",
+            "unknown",
+        )
 
 
 def test_unknown_task_category_is_rejected_even_with_matching_keyword():
     with pytest.raises(ValueError, match="Unknown task category"):
         validate_task_relevance("How does shopping work?", "unknown")
+
+
+@pytest.mark.parametrize("query", ["", "   ", None, 123, 12.5, [], {}, True])
+def test_invalid_queries_are_rejected(query):
+    with pytest.raises(InputValidationError):
+        validate_task_relevance(query, "ecommerce")
+
+
+def test_unicode_words_are_supported():
+    validate_task_relevance("Café shopping online", "ecommerce")

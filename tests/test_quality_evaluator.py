@@ -277,3 +277,110 @@ def test_json_report_preserves_finding_details(evaluator):
     assert "evidence" in finding
 
     assert isinstance(finding["evidence"], str)
+
+
+def test_consistency_handles_invalid_risk_entries(evaluator):
+    data = Task1EcommerceOutput.model_construct(
+        feasibility_analysis="E-commerce inventory " * 50,
+        examples=[],
+        risks=["invalid risk", None],
+        mitigations=["invalid mitigation"],
+        final_conclusion="E-commerce " * 40,
+    )
+
+    result = evaluator.evaluate(data)
+
+    consistency = next(
+        item for item in result.dimensions
+        if item.name == "consistency"
+    )
+
+    assert any(
+        "is invalid" in finding.message
+        for finding in consistency.findings
+    )
+
+
+def test_consistency_handles_invalid_risk_attributes(evaluator):
+    data = Task1EcommerceOutput.model_construct(
+        feasibility_analysis="E-commerce inventory " * 50,
+        examples=[],
+        risks=[
+            {
+                "title": "Data leakage",
+                "likelihood": None,
+                "impact": 123,
+            }
+        ],
+        mitigations=[],
+        final_conclusion="E-commerce " * 40,
+    )
+
+    result = evaluator.evaluate(data)
+
+    consistency = next(
+        item for item in result.dimensions
+        if item.name == "consistency"
+    )
+
+    assert sum(
+        "Invalid" in finding.message
+        for finding in consistency.findings
+    ) == 2
+
+
+def test_completeness_detects_whitespace_fields(evaluator):
+    findings = evaluator._check_completeness({
+        "description": "   ",
+    })
+
+    assert any(
+        "description" in finding.message
+        for finding in findings
+    )
+
+
+def test_completeness_detects_empty_list_entries(evaluator):
+    findings = evaluator._check_completeness({
+        "examples": ["Valid example", "   ", None],
+    })
+
+    assert any(
+        "contains empty entries" in finding.message
+        for finding in findings
+    )
+
+
+def test_readability_detects_repeated_sentences(evaluator):
+    repeated = (
+        "Automated systems require continuous human oversight "
+        "to maintain reliable and safe operational performance."
+    )
+
+    findings = evaluator._check_readability({
+        "section_one": repeated,
+        "section_two": repeated,
+    })
+
+    assert any(
+        "Repeated sentence detected" in finding.message
+        for finding in findings
+    )
+
+
+def test_readability_ignores_different_sentences(evaluator):
+    findings = evaluator._check_readability({
+        "section_one": (
+            "Automated systems require continuous human oversight "
+            "to maintain reliable and safe operational performance."
+        ),
+        "section_two": (
+            "Inventory forecasting improves demand planning "
+            "and supports better decisions across retail operations."
+        ),
+    })
+
+    assert not any(
+        "Repeated sentence detected" in finding.message
+        for finding in findings
+    )

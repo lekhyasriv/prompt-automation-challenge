@@ -109,21 +109,20 @@ def main() -> None:
             print(f"Saved quality report to: {quality_file}")
             display_quality_summary(evaluation)
 
-        except Exception as evaluation_error:
-            print(
-                "\nQuality evaluation could not be completed: "
-                f"{evaluation_error}"
-            )
+        except Exception:
+            print("\nQuality evaluation could not be completed.")
             print("The original AI report was saved successfully.")
 
         print("\n=== AI ANALYSIS ===\n")
         print(markdown_out)
 
-    except PromptAutomationError as err:
-        print(f"Pipeline Error: {err}")
+    except PromptAutomationError:
+        print("\nPipeline Error: The request could not be completed.")
+        print("Check your input and API configuration, then try again.")
 
-    except Exception as err:
-        print(f"Unexpected Error: {err}")
+    except Exception:
+        print("\nUnexpected application error.")
+        print("Please check the application configuration and try again.")
 
 
 if __name__ == "__main__":

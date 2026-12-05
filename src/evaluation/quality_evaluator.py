@@ -195,14 +195,37 @@ class QualityEvaluator:
         findings = []
 
         for field_name, value in data.items():
-            if value is None or value == "":
+            if value is None or (
+                isinstance(value, str) and not value.strip()
+            ):
                 findings.append(
                     self._finding(
                         f"Required field '{field_name}' is empty.",
                         "critical",
                     )
                 )
-            elif isinstance(value, list) and not value:
+
+            elif isinstance(value, list):
+                if not value:
+                    findings.append(
+                        self._finding(
+                            f"Required section '{field_name}' is empty.",
+                            "high",
+                        )
+                    )
+                elif any(
+                    item is None
+                    or (isinstance(item, str) and not item.strip())
+                    for item in value
+                ):
+                    findings.append(
+                        self._finding(
+                            f"Section '{field_name}' contains empty entries.",
+                            "medium",
+                        )
+                    )
+
+            elif isinstance(value, dict) and not value:
                 findings.append(
                     self._finding(
                         f"Required section '{field_name}' is empty.",
@@ -218,6 +241,7 @@ class QualityEvaluator:
 
             if count < minimum:
                 severity = "high" if count < minimum * 0.5 else "medium"
+
                 findings.append(
                     self._finding(
                         f"'{field_name}' has {count} words; "
@@ -294,13 +318,55 @@ class QualityEvaluator:
         risks = data.get("risks", [])
         mitigations = data.get("mitigations", [])
 
+        if not isinstance(risks, list):
+            risks = []
+            findings.append(
+                self._finding("Risk section must be a list.", "high")
+            )
+
+        if not isinstance(mitigations, list):
+            mitigations = []
+            findings.append(
+                self._finding("Mitigation section must be a list.", "high")
+            )
+
+        valid_risks = []
+        valid_mitigations = []
+
+        for index, risk in enumerate(risks):
+            if not isinstance(risk, dict):
+                findings.append(
+                    self._finding(
+                        f"Risk entry at index {index} is invalid.",
+                        "high",
+                    )
+                )
+                continue
+
+            valid_risks.append(risk)
+
+        for index, mitigation in enumerate(mitigations):
+            if not isinstance(mitigation, dict):
+                findings.append(
+                    self._finding(
+                        f"Mitigation entry at index {index} is invalid.",
+                        "high",
+                    )
+                )
+                continue
+
+            valid_mitigations.append(mitigation)
+
         risk_titles = [
             self._normalize(item.get("title", ""))
-            for item in risks
+            for item in valid_risks
+            if isinstance(item.get("title"), str)
         ]
+
         mitigation_titles = [
             self._normalize(item.get("risk_title", ""))
-            for item in mitigations
+            for item in valid_mitigations
+            if isinstance(item.get("risk_title"), str)
         ]
 
         duplicate_risks = self._duplicates(risk_titles)
@@ -341,11 +407,13 @@ class QualityEvaluator:
                 )
             )
 
-        for risk in risks:
+        for risk in valid_risks:
             for field_name in ("likelihood", "impact"):
-                value = risk.get(field_name, "").lower()
+                value = risk.get(field_name)
 
-                if value not in {"low", "medium", "high"}:
+                if not isinstance(value, str) or value.casefold() not in {
+                    "low", "medium", "high"
+                }:
                     findings.append(
                         self._finding(
                             f"Invalid {field_name} for risk "
@@ -450,21 +518,29 @@ class QualityEvaluator:
                     )
                 )
 
-        normalized = [
-            self._normalize(value)
-            for _, value in strings
-            if len(self._words(value)) >= 8
-        ]
+        sentences = []
 
-        counts = Counter(normalized)
+        for path, value in strings:
+            if len(self._words(value)) < 8:
+                continue
+
+            parts = re.split(r"(?<=[.!?])\s+", value.strip())
+
+            for sentence in parts:
+                normalized = self._normalize(sentence)
+
+                if len(self._words(normalized)) >= 8:
+                    sentences.append((path, normalized))
+
+        counts = Counter(sentence for _, sentence in sentences)
 
         for sentence, count in counts.items():
             if count > 1:
                 findings.append(
                     self._finding(
-                        f"Repeated content detected ({count} occurrences).",
+                        f"Repeated sentence detected ({count} occurrences).",
                         "medium",
-                        evidence=sentence[:180],
+                        evidence=sentence,
                     )
                 )
 
